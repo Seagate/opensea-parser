@@ -1069,11 +1069,11 @@ eReturnValues CATA_Farm_Log::print_Head_Information(JSONNODE *masterData, uint32
     //verion 4.20
     if ((m_MajorRev >= 4 && m_MinorRev > 20) || m_showStatic)
     {
-        uint_Data(headInfo, "Cum Lifetime Unrecoverable Read Repeating", vFarmFrame.at(page).errorPage.cumLifeUnRecoveralbeReadByhead, m_heads, m_showStatusBits, m_showStatusBits);
-        uint_Data(headInfo, "Cum Lifetime Unrecoverable Read Unique", vFarmFrame.at(page).errorPage.cumLiveUnRecoveralbeReadUnique, m_heads, m_showStatusBits, m_showStatusBits);
+        uint_Data(headInfo, "Cum Lifetime Unrecoverable Read Repeating", vFarmFrame.at(page).errorPage.cumLifeUnRecoveralbeReadByhead, m_heads, m_showStatusBits, m_showStatic);
+        uint_Data(headInfo, "Cum Lifetime Unrecoverable Read Unique", vFarmFrame.at(page).errorPage.cumLiveUnRecoveralbeReadUnique, m_heads, m_showStatusBits, m_showStatic);
 
-        uint_Data(headInfo, "Unique unrecoverable sectors since the last FARM Frame", vFarmFrame.at(page).errorPage.lastUniqueURE, m_heads, m_showStatusBits, m_showStatusBits);
-        int_Data(headInfo, "Unique unrecoverable sectors previous FARM Frame", vFarmFrame.at(page).errorPage.betweenUniqueURE, m_heads, m_showStatusBits, m_showStatusBits);
+        uint_Data(headInfo, "Unique unrecoverable sectors since the last FARM Frame", vFarmFrame.at(page).errorPage.lastUniqueURE, m_heads, m_showStatusBits, m_showStatic);
+        int_Data(headInfo, "Unique unrecoverable sectors previous FARM Frame", vFarmFrame.at(page).errorPage.betweenUniqueURE, m_heads, m_showStatusBits, m_showStatic);
         uint_Data(headInfo, "Visible Read Errors Seen", vFarmFrame.at(page).errorPage.VisableReadErrors, m_heads, m_showStatusBits, m_showStatic);
     }
     
