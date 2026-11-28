@@ -438,6 +438,9 @@ eReturnValues CATA_Farm_Log::print_Drive_Information(JSONNODE *masterData, uint3
     set_json_64_bit_With_Status(pageInfo, "Sequential Write Required for active zone configuration", vFarmFrame.at(page).driveInfo.SeqWriteActiveZone, false, m_showStatusBits);
     set_json_64_bit_With_Status(pageInfo, "Number of LBAs (SWR capacity)", vFarmFrame.at(page).driveInfo.numLBA, false, m_showStatusBits);
 
+    gpes_Status_Data(pageInfo, "Get Physical Element Status when it Changes", vFarmFrame.at(page).driveInfo.gpesStatus, ZONECOUNT, true, m_showStatusBits, m_showStatic);
+    uint_bit_range_Data(pageInfo, "GPES Timestamp when it Changes", vFarmFrame.at(page).driveInfo.gpesStatus, 39, 8, ZONECOUNT, m_showStatusBits, m_showStatic);
+    uint_bit_range_Data(pageInfo, "GPES Head when it Changed", vFarmFrame.at(page).driveInfo.gpesStatus, 47, 40, ZONECOUNT, m_showStatusBits, m_showStatic);
 
 
 
