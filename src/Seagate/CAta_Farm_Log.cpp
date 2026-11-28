@@ -577,6 +577,7 @@ eReturnValues CATA_Farm_Log::print_Sense_Data(JSONNODE* masterData, uint32_t pag
         {"ErrorCode", "Error Code"},
         {"SenseKey", "Additional Sense Key"},
         {"SenseQualifier", "Additional Sense Key Qualifier"},
+        {"Code", "Unit Code"},
         {"Actuator", "Actuator"},
         {"LogicalHead", "Logical Head"},
         {"ErrorLBA", "Error LBA"},
