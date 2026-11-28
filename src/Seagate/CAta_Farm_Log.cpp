@@ -1072,6 +1072,7 @@ eReturnValues CATA_Farm_Log::print_Head_Information(JSONNODE *masterData, uint32
         uint_Data(headInfo, "Unique unrecoverable sectors since the last FARM Frame", vFarmFrame.at(page).errorPage.lastUniqueURE, m_heads, m_showStatusBits, m_showStatusBits);
         int_Data(headInfo, "Unique unrecoverable sectors previous FARM Frame", vFarmFrame.at(page).errorPage.betweenUniqueURE, m_heads, m_showStatusBits, m_showStatusBits);
     }
+    uint_Data(headInfo, "Visible Read Errors Seen", vFarmFrame.at(page).errorPage.VisableReadErrors, m_heads, m_showStatusBits, m_showStatic);
     
     if (m_MajorRev >= 4 && m_MinorRev < 57)
     {
