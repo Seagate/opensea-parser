@@ -606,8 +606,12 @@ eReturnValues CScsiLog::get_Log_Parsed(JSONNODE *masterData)
 				{
 					std::cout << "Protocol Specific Port Log Pages Found" << std::endl;
 				}
+				if (v_Buff.size() < 4 || lpStruct->pageLength > v_Buff.size() - 4)
+				{
+					return eReturnValues::BAD_PARAMETER;       // header plus declared length must fit in the buffer
+				}
 				CScsiProtocolPortLog * cPSP;
-				cPSP = new CScsiProtocolPortLog(&v_Buff.at(4), m_LogSize, lpStruct->pageLength);
+				cPSP = new CScsiProtocolPortLog(&v_Buff.at(4), m_LogSize - 4, lpStruct->pageLength);
 				retStatus = cPSP->get_Log_Status();
 				if (retStatus == eReturnValues::IN_PROGRESS)
 				{

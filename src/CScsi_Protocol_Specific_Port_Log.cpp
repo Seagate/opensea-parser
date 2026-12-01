@@ -20,35 +20,6 @@ using namespace opensea_parser;
 //! \fn CScsiProtocolPortLog()
 //
 //! \brief
-//!   Description: Default Class constructor 
-//
-//  Entry:
-// \param 
-//
-//  Exit:
-//!   \return 
-//
-//---------------------------------------------------------------------------
-CScsiProtocolPortLog::CScsiProtocolPortLog()
-	: v_Buff()
-	, m_PSPName("Protocol Port Log")
-	, m_PSPStatus(eReturnValues::IN_PROGRESS)
-	, m_PageLength(0)
-	, m_bufferLength(0)
-	, m_List(M_NULLPTR)
-	, m_Descriptor(M_NULLPTR)
-	, m_Event(M_NULLPTR)
-{
-	if (eVerbosityLevels::VERBOSITY_COMMAND_VERBOSE <= g_verbosity)
-	{
-		printf("%s \n", m_PSPName.c_str());
-	}
-}
-//-----------------------------------------------------------------------------
-//
-//! \fn CScsiProtocolPortLog()
-//
-//! \brief
 //!   Description: Class constructor for the CScsiProtocolPortLog
 //
 //  Entry:
@@ -63,32 +34,32 @@ CScsiProtocolPortLog::CScsiProtocolPortLog(uint8_t *buffer, size_t bufferSize, u
 	, m_PSPStatus(eReturnValues::IN_PROGRESS)
 	, m_PageLength(pageLength)
 	, m_bufferLength(bufferSize)
-	, m_List(M_NULLPTR)
-	, m_Descriptor(M_NULLPTR)
-	, m_Event(M_NULLPTR)
+	, m_List()
+	, m_Descriptor()
+	, m_Event()
 {
 	if (eVerbosityLevels::VERBOSITY_COMMAND_VERBOSE <= g_verbosity)
 	{
 		printf("%s \n", m_PSPName.c_str());
 	}
-	if (buffer != M_NULLPTR)
-	{
-		v_Buff.resize(m_PageLength);  // Resize vector before copying!
-		safe_memmove(v_Buff.data(), m_PageLength, buffer, m_PageLength);
-	}
-	else
+	if (buffer == M_NULLPTR)
 	{
 		m_PSPStatus = eReturnValues::FAILURE;
 	}
-	if (v_Buff.size() != 0)                           // if the buffer is null then exit something did not go right
+	else
 	{
+		if (bufferSize < pageLength)
+		{
+			m_PSPStatus = eReturnValues::BAD_PARAMETER;
+			return;
+		}
+		v_Buff.resize(m_PageLength);  // Resize vector before copying!
+		if (safe_memmove(v_Buff.data(), m_PageLength, buffer, m_PageLength) != 0)
+		{
+			m_PSPStatus = eReturnValues::FAILURE;
+		}
 		m_PSPStatus = eReturnValues::IN_PROGRESS;
 	}
-	else
-	{
-		m_PSPStatus = eReturnValues::FAILURE;
-	}
-
 }
 
 //-----------------------------------------------------------------------------
@@ -129,21 +100,21 @@ void CScsiProtocolPortLog::process_Events_Data(JSONNODE *eventData)
 	printf("Phy Event Description \n");
 #endif
     std::ostringstream temp;
-    temp << "Phy Event Description " << std::dec << static_cast<uint16_t>(m_Event->eventSource);
+    temp << "Phy Event Description " << std::dec << static_cast<uint16_t>(m_Event.eventSource);
 	JSONNODE *eventInfo = json_new(JSON_NODE);
 	json_set_name(eventInfo, temp.str().c_str());
 
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Event->eventSource);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Event.eventSource);
 	json_push_back(eventInfo, json_new_a("Phy Event Source", temp.str().c_str()));
 
-    byte_Swap_32(&m_Event->event);              // need to byte swap on SAS 
-    byte_Swap_32(&m_Event->threshold);          // need to byte swap on SAS 
+    byte_Swap_32(&m_Event.event);              // need to byte swap on SAS 
+    byte_Swap_32(&m_Event.threshold);          // need to byte swap on SAS 
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Event->event;
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Event.event;
 	json_push_back(eventInfo, json_new_a("Phy Event", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Event->threshold;
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Event.threshold;
 	json_push_back(eventInfo, json_new_a("Peak Value Detector Threshold", temp.str().c_str()));
 
 	json_push_back(eventData, eventInfo);
@@ -169,22 +140,22 @@ void CScsiProtocolPortLog::get_Device_Type_Field(std::string *description, uint8
 	{
 		case 0x01:
 		{
-			description->assign("1 = End device");
+			*description = "end device";
 			break;
 		}
 		case 0x02:
 		{
-            description->assign("2 = Expander device");
+			*description = " expander device";
 			break;
 		}
 		case 0x03:
 		{
-            description->assign("3 = Expander device compliant with a previous version of the SAS standard");
+			*description = "expander device";
 			break;
 		}
 		default:
 		{
-            description->assign("Reserved");
+			*description = "no device attached";
 			break;
 		}
 
@@ -209,54 +180,59 @@ void CScsiProtocolPortLog::get_Reason_Field(std::string *reason, uint8_t code)
 {
 	switch (code)
 	{
+		case 0x00:
+		{
+			*reason = "unknown";
+			break;
+		}
 		case 0x01:
 		{
-			reason->assign("Unknown reason");
+			*reason = "power on";
 			break;
 		}
 		case 0x02:
 		{
-            reason->assign("Power on");
+			*reason = "hard reset"; 
 			break;
 		}
 		case 0x03:
 		{
-            reason->assign("Hard reset");
-			break;
+			*reason = "smp phy control function"; 
+				break;
 		}
 		case 0x04:
 		{
-            reason->assign("SMP PHY CONTROL function LINK RESET phy operation");
-				break;
+			*reason = "loss of dword sync";
+			break;
 		}
 		case 0x05:
 		{
-            reason->assign("After the multiplexing sequence complete");
+            *reason = "after the multiplexing sequence complete";
 				break;
 		}
 		case 0x06:
 		{
-            reason->assign("I_T nexus loss timer");
+			*reason = "I_T nexus loss timeout for STP/SATA"; 
 				break;
 		}
 		case 0x07:
 		{
-            reason->assign("Break Timeout Timer expired");
+			*reason = "break timeout timer expired";
 				break;
 		}
 		case 0x08:
 		{
-            reason->assign("Phy test function stopped");
+			*reason = "phy test function stopped"; 
 				break;
 		}
 		case 0x09:
 		{
-            reason->assign("Expander device reduced functionality");
+			*reason = "expander device reduced functionality"; 
 				break;
 		}
 		default:
 		{
-            reason->assign("Reserved");
+			*reason = "reserved";
 			break;
 		}
 
@@ -585,29 +561,34 @@ void CScsiProtocolPortLog::get_Negotiated_Logical_Link_Rate(std::string *rate, u
 {
 	switch (code)
 	{
+case 0x08:
+		{
+			*rate = "1.5 Gb/s";
+			break;
+		}
 		case 0x09:
 		{
-			rate->assign("1.5 GBs");
+			*rate = "3.0 Gb/s";
 			break;
 		}
 		case 0x0a:
 		{
-            rate->assign("3.5  to 6 GBs");
+			*rate = "6.0 Gb/s";
 			break;
 		}
 		case 0x0b:
 		{
-            rate->assign("6 - 12 GBs");
+			*rate = "12.0 Gb/s";
 			break;
 		}
 		case 0x0c:
 		{
-            rate->assign("22.5 GBs");
+			*rate = "22.5 Gb/s";
 			break;
 		}
 		default:
 		{
-            rate->assign("Same as the NEGOTIATED LOGICAL LINK RATE field");
+			*rate = "reserved";
 			break;
 		}
 	}
@@ -633,65 +614,65 @@ void CScsiProtocolPortLog::process_Descriptor_Information(JSONNODE *descData)
 	printf("Descriptor Information \n");
 #endif
     std::ostringstream temp;
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->phyIdent);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.phyIdent);
 	json_push_back(descData, json_new_a("PHY Identifier", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->phyLength);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.phyLength);
 	json_push_back(descData, json_new_a("SAS Phy Descriptor Length", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->attached);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.attached);
 	json_push_back(descData, json_new_a("Attached Device Type and Reason", temp.str().c_str()));
     temp.str("");temp.clear();
-	get_Device_Type_Field(&myStr, get_bit_range_uint8(m_Descriptor->attached, 6, 4));
+	get_Device_Type_Field(&myStr, get_bit_range_uint8(m_Descriptor.attached, 6, 4));
 	json_push_back(descData, json_new_a("Attached Device Type Meaning", myStr.c_str()));
-	get_Reason_Field(&myStr, get_bit_range_uint8(m_Descriptor->attached, 3, 0));
+	get_Reason_Field(&myStr, get_bit_range_uint8(m_Descriptor.attached, 3, 0));
 	json_push_back(descData, json_new_a("Attached Reason Meaning", myStr.c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->reason);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.reason);
 	json_push_back(descData, json_new_a("Attached Rate", temp.str().c_str()));
-	get_Negotiated_Logical_Link_Rate(&myStr, get_bit_range_uint8(m_Descriptor->reason, 3, 0));
+	get_Negotiated_Logical_Link_Rate(&myStr, get_bit_range_uint8(m_Descriptor.reason, 3, 0));
 	json_push_back(descData, json_new_a("Attached Rate Meaning", myStr.c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->initiatorPort);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.initiatorPort);
 	json_push_back(descData, json_new_a("Attached Initiator Port", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->targetPort);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.targetPort);
 	json_push_back(descData, json_new_a("Attached Target Port", temp.str().c_str()));
 
-	byte_Swap_64(&m_Descriptor->address);						// need to byte swap on SAS 64 bit
-	byte_Swap_64(&m_Descriptor->attachedAddress);				// need to byte swap on SAS 64 bit
+	byte_Swap_64(&m_Descriptor.address);						// need to byte swap on SAS 64 bit
+	byte_Swap_64(&m_Descriptor.attachedAddress);				// need to byte swap on SAS 64 bit
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(14) << m_Descriptor->address;
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(14) << m_Descriptor.address;
     json_push_back(descData, json_new_a("World Wide Name", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(14) << m_Descriptor->attachedAddress;
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(14) << m_Descriptor.attachedAddress;
     json_push_back(descData, json_new_a("Attached Address", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->attachedPhyIdent);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.attachedPhyIdent);
 	json_push_back(descData, json_new_a("Attached Phy Identifier", temp.str().c_str()));
 
-	byte_Swap_32(&m_Descriptor->invalidDwordCount);				// need to byte swap on SAS 
-	byte_Swap_32(&m_Descriptor->disparityErrorCount);			// need to byte swap on SAS 
-	byte_Swap_32(&m_Descriptor->synchronization);				// need to byte swap on SAS 
-	byte_Swap_32(&m_Descriptor->phyResetProblem);				// need to byte swap on SAS 
+	byte_Swap_32(&m_Descriptor.invalidDwordCount);				// need to byte swap on SAS 
+	byte_Swap_32(&m_Descriptor.disparityErrorCount);			// need to byte swap on SAS 
+	byte_Swap_32(&m_Descriptor.synchronization);				// need to byte swap on SAS 
+	byte_Swap_32(&m_Descriptor.phyResetProblem);				// need to byte swap on SAS 
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Descriptor->invalidDwordCount;
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Descriptor.invalidDwordCount;
 	json_push_back(descData, json_new_a("Invalid Dword Count", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Descriptor->disparityErrorCount;
-	json_push_back(descData, json_new_a("Running Dispariity Error Count", temp.str().c_str()));
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Descriptor.disparityErrorCount;
+	json_push_back(descData, json_new_a("Running Disparity Error Count", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Descriptor->synchronization;
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Descriptor.synchronization;
 	json_push_back(descData, json_new_a("Loss Of DWORD Synchronization", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Descriptor->phyResetProblem;
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(8) << m_Descriptor.phyResetProblem;
 	json_push_back(descData, json_new_a("Phy Reset Problem", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->phyEventLength);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.phyEventLength);
 	json_push_back(descData, json_new_a("Phy Event Descriptor Length", temp.str().c_str()));
 	temp.str(""); temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor->numberOfEvents);
-	json_push_back(descData, json_new_a("Number of Pyh Events", temp.str().c_str()));
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_Descriptor.numberOfEvents);
+	json_push_back(descData, json_new_a("Number of Phy Events", temp.str().c_str()));
 
 }
 //-----------------------------------------------------------------------------
@@ -714,21 +695,21 @@ void CScsiProtocolPortLog::process_List_Information(JSONNODE *listData)
 	printf("List Information \n");
 #endif
     std::ostringstream temp;
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(4) << m_List->paramCode;
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(4) << m_List.paramCode;
 	json_push_back(listData, json_new_a("Relative Target Port Identifier", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_List->paramControlByte);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_List.paramControlByte);
 	json_push_back(listData, json_new_a("Relative Target Port Control Byte", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_List->paramLength);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_List.paramLength);
 	json_push_back(listData, json_new_a("Relative Target Port Length", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_List->ident);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_List.ident);
 	json_push_back(listData, json_new_a("Port Identifier", temp.str().c_str()));
     temp.str("");temp.clear();
-    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_List->genCode);
+    temp << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<uint16_t>(m_List.genCode);
 	json_push_back(listData, json_new_a("Generation Code", temp.str().c_str()));
-	json_push_back(listData, json_new_i("Number of Phys", m_List->numberOfPhys));
+	json_push_back(listData, json_new_i("Number of Phys", m_List.numberOfPhys));
 }
 //-----------------------------------------------------------------------------
 //
@@ -753,46 +734,76 @@ eReturnValues CScsiProtocolPortLog::get_Data(JSONNODE *masterData)
 		JSONNODE *pageInfo = json_new(JSON_NODE);
 		json_set_name(pageInfo, "Protocol-Specific Port Log Page - 18h");
 
-		for (size_t offset = 0; (offset < m_PageLength && offset < UINT16_MAX);)
+		for (size_t offset = 0; offset < m_PageLength; )
 		{
-			m_List = reinterpret_cast<sRelativeTargetPort *>(&v_Buff.at(offset));
+			if ((offset + sizeof(sRelativeTargetPort)) > m_PageLength)
+			{
+				json_push_back(masterData, pageInfo);
+				return eReturnValues::BAD_PARAMETER;
+			}
+			safe_memcpy(&m_List, sizeof(sRelativeTargetPort), &v_Buff.at(offset), sizeof(sRelativeTargetPort));
 			// process the List header information
-			byte_Swap_16(&m_List->paramCode);
+			byte_Swap_16(&m_List.paramCode);
             std::ostringstream temp;
-            temp << "Relative Target Port Information " << std::dec << m_List->paramCode;
+            temp << "Relative Target Port Information " << std::dec << m_List.paramCode;
 			JSONNODE *listInfo = json_new(JSON_NODE);
 			json_set_name(listInfo, temp.str().c_str());
 			process_List_Information(listInfo);
 			offset += sizeof(sRelativeTargetPort);
-			m_Descriptor = reinterpret_cast<sSASPHYLogDescriptorList *>(&v_Buff.at(offset));
+			if ((offset + sizeof(sSASPHYLogDescriptorList)) > m_PageLength)
+			{
+				json_push_back(pageInfo, listInfo);
+				json_push_back(masterData, pageInfo);
+				return eReturnValues::BAD_PARAMETER;
+			}
+			safe_memcpy(&m_Descriptor, sizeof(sSASPHYLogDescriptorList), &v_Buff.at(offset), sizeof(sSASPHYLogDescriptorList));
 
-			if((offset + m_Descriptor->phyLength) <= m_bufferLength)
+			if((offset + m_Descriptor.phyLength) <= m_bufferLength)
 			{
 				offset += sizeof(sSASPHYLogDescriptorList);
 				// process the descriptor information
                 temp.str("");temp.clear();
-                temp << "Descriptor Information " << std::dec << static_cast<uint16_t>(m_Descriptor->phyIdent);
+                temp << "Descriptor Information " << std::dec << static_cast<uint16_t>(m_Descriptor.phyIdent);
 				JSONNODE *descInfo = json_new(JSON_NODE);
 				json_set_name(descInfo, temp.str().c_str());
 				process_Descriptor_Information(descInfo);
 
-				for (uint32_t events = 1; events <= m_Descriptor->numberOfEvents; events++)
+				if (m_Descriptor.numberOfEvents > 0)
 				{
-					// check the length to the end of the buffer
-					if ((offset + m_Descriptor->phyEventLength) <= m_bufferLength)
-					{
-						m_Event = reinterpret_cast<sPhyEventDescriptor *>(&v_Buff.at(offset));
-						offset += m_Descriptor->phyEventLength;
-						//process events
-						process_Events_Data(descInfo);
-					}
-					else
+					// validate event descriptor sizing before processing events
+					if (m_Descriptor.phyEventLength < sizeof(sPhyEventDescriptor))
 					{
 						json_push_back(listInfo, descInfo);
 						json_push_back(pageInfo, listInfo);
 						json_push_back(masterData, pageInfo);
 						return eReturnValues::BAD_PARAMETER;
 					}
+				}
+				// validate total event payload fits in remaining buffer
+				size_t remainingBytes = m_PageLength - offset;
+				size_t totalEventBytes =
+					static_cast<size_t>(m_Descriptor.numberOfEvents) *
+					static_cast<size_t>(m_Descriptor.phyEventLength);
+
+				if (totalEventBytes > remainingBytes)
+				{
+					json_push_back(listInfo, descInfo);
+					json_push_back(pageInfo, listInfo);
+					json_push_back(masterData, pageInfo);
+					return eReturnValues::BAD_PARAMETER;
+				}
+
+				for (uint32_t events = 0;events < m_Descriptor.numberOfEvents;	++events)
+				{
+					if(safe_memcpy(&m_Event, sizeof(sPhyEventDescriptor), &v_Buff.at(offset), sizeof(sPhyEventDescriptor)) != 0)
+					{
+						json_push_back(listInfo, descInfo);
+						json_push_back(pageInfo, listInfo);
+						json_push_back(masterData, pageInfo);
+                        return eReturnValues::BAD_PARAMETER;
+					}
+					process_Events_Data(descInfo);
+					offset += m_Descriptor.phyEventLength;
 				}
 				json_push_back(listInfo, descInfo);
 			}

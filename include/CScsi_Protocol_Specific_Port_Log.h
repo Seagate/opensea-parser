@@ -32,6 +32,9 @@ namespace opensea_parser {
 		uint8_t			reserved;
 		uint8_t			genCode;							//<! GENERATION CODE field
 		uint8_t			numberOfPhys;						//<! The NUMBER OF PHYS field contains the number of phys in the SAS target port
+		_sRelativeTargetPort(): paramCode(0), paramControlByte(0), paramLength(0), ident(0), reserved(0), genCode(0),
+			numberOfPhys(0)	{ }
+
 	} sRelativeTargetPort;
 
 	typedef struct _sSASPHYLogDescriptorList
@@ -57,6 +60,10 @@ namespace opensea_parser {
 		uint16_t		reserved5;
 		uint8_t			phyEventLength;						//<! PHY event Descriptor Lenght
 		uint8_t			numberOfEvents;						//<! Number of PHY event Descriptors
+		_sSASPHYLogDescriptorList() : reserved(0), phyIdent(0), reserved1(0), phyLength(0), attached(0), reason(0), initiatorPort(0),
+			targetPort(0), address(0), attachedAddress(0), attachedPhyIdent(0), reserved2(0), reserved3(0),
+			reserved4(0), invalidDwordCount(0), disparityErrorCount(0), synchronization(0),
+            phyResetProblem(0), reserved5(0), phyEventLength(0), numberOfEvents(0) { }
 	} sSASPHYLogDescriptorList;
 
 	typedef struct _sPhyEventDescriptor
@@ -66,6 +73,7 @@ namespace opensea_parser {
 		uint8_t			eventSource;						//<! PHY Event Source
 		uint32_t		event;								//<! the PHY EVENT
 		uint32_t		threshold;							//<! Peak value Detector Threshold
+        _sPhyEventDescriptor() : reserved(0), reserved1(0), eventSource(0), event(0), threshold(0) {}
 	} sPhyEventDescriptor;
 #pragma pack(pop)
 
@@ -79,9 +87,9 @@ namespace opensea_parser {
 		eReturnValues				m_PSPStatus;			    //<! status of the class
 		uint16_t					m_PageLength;				//<! length of the page
 		size_t						m_bufferLength;			    //<! length of the buffer from reading in the log
-		sRelativeTargetPort			*m_List;					//<! Relative Target Port Identifier list 
-		sSASPHYLogDescriptorList	*m_Descriptor;				//<! pointer to the top of the phy descripter list structure
-		sPhyEventDescriptor			*m_Event;					//<! pointer to the first event in the descripter list
+		sRelativeTargetPort			m_List;						//<! Relative Target Port Identifier list 
+		sSASPHYLogDescriptorList	m_Descriptor;				//<! pointer to the top of the phy descripter list structure
+		sPhyEventDescriptor			m_Event;					//<! pointer to the first event in the descripter list
 
 		eReturnValues get_Data(JSONNODE *masterData);
 		void get_Device_Type_Field(std::string *description, uint8_t code);
@@ -93,7 +101,6 @@ namespace opensea_parser {
 		void process_Descriptor_Information(JSONNODE *descData);
 		void process_List_Information(JSONNODE *listData);
 	public:
-		CScsiProtocolPortLog();
 		explicit CScsiProtocolPortLog(uint8_t *buffer, size_t bufferSize, uint16_t pageLength);
 		virtual ~CScsiProtocolPortLog();
 		virtual eReturnValues get_Log_Status() { return m_PSPStatus; };
