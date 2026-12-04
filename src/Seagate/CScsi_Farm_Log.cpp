@@ -389,7 +389,7 @@ bool CSCSI_Farm_Log::set_Head_Header(std::string &headerName, eSASLogPageTypes i
 //!   \return - The 64-bit parameter value extracted from the buffer.
 //
 //---------------------------------------------------------------------------
-const uint64_t CSCSI_Farm_Log::read_Param(uint64_t& offset, bool reverse /*= false*/) 
+uint64_t CSCSI_Farm_Log::read_Param(uint64_t& offset, bool reverse /*= false*/) 
 {
     uint64_t v = reverse
         ? M_BytesTo8ByteValue(v_Buff.at(offset + 7), v_Buff.at(offset + 6), v_Buff.at(offset + 5), v_Buff.at(offset + 4), v_Buff.at(offset + 3), v_Buff.at(offset + 2), v_Buff.at(offset + 1), v_Buff.at(offset))
@@ -2389,19 +2389,59 @@ void CSCSI_Farm_Log::create_Print_Sequence(size_t vectSize)
 }
 //-----------------------------------------------------------------------------
 //
-//! \fn print_Head_Information()
+//! \fn CSCSI_Farm_Log::print_Head_Information(eSASLogPageTypes type,
+//!                                            JSONNODE *headPage,
+//!                                            uint32_t page)
 //
 //! \brief
-//!   Description:  print out the Reli log information 
-//
-//  Entry:
-//! \param masterData - pointer to the json data that will be printed or passed on
-//! \param page  = the page copy number of the data we want to print. 
-//
-//  Exit:
-//!   \return eReturnValues::SUCCESS
-//
-//---------------------------------------------------------------------------
+//!   Formats and exports per-head FARM log information into a JSON node.
+//!
+//!   This routine parses the requested SAS FARM log page type and converts
+//!   the associated head-specific telemetry data into a human-readable JSON
+//!   representation. Depending on the log page type, the data may be emitted
+//!   as raw integer values, percentages, scaled floating-point values, or
+//!   decoded bit-field status information.
+//!
+//!   The function is primarily used during drive Failure Analysis (FA) and
+//!   reliability investigations to expose head-level metrics such as:
+//!     - MR head resistance
+//!     - H2SAT measurements
+//!     - unrecoverable read statistics
+//!     - reallocation activity
+//!     - GPES status information
+//!     - lifetime read/write statistics
+//!
+//!   Some fields require firmware revision-specific formatting. The routine
+//!   automatically selects the proper output format based on the FARM major
+//!   and minor revision values.
+//!
+//! \param[in] type
+//!   SAS FARM log page type identifying which head metric should be decoded
+//!   and added to the JSON output.
+//!
+//! \param[in,out] headPage
+//!   Pointer to the destination JSON node where decoded head information
+//!   will be appended.
+//!
+//! \param[in] page
+//!   FARM frame index/page number to read from the internal FARM frame
+//!   collection.
+//!
+//! \return
+//!   eReturnValues::SUCCESS
+//!     Returned after processing completes successfully.
+//!
+//! \note
+//!   - The caller is responsible for ensuring that the page index is valid.
+//!   - Unsupported or reserved log page types are ignored.
+//!   - Certain values use encoded status bits that may alter display format.
+//!
+//! \warning
+//!   This function assumes all FARM frame structures are populated and valid.
+//!   Invalid frame contents or out-of-range access may generate exceptions
+//!   through std::vector::at().
+//!
+//-----------------------------------------------------------------------------
 eReturnValues CSCSI_Farm_Log::print_Head_Information(eSASLogPageTypes type, JSONNODE *headPage, uint32_t page)
 {
     if (type != eSASLogPageTypes::MAX_RESERVED_FOR_FUTURE_EXPANSION)
@@ -2465,6 +2505,7 @@ eReturnValues CSCSI_Farm_Log::print_Head_Information(eSASLogPageTypes type, JSON
             sas_Head_Float_Data(headPage, "Current H2SAT iterations to converge Test Zone 2", WORD0, 0.10, vFarmFrame.at(page).currentH2STIterationsByHeadZone2.headValue, m_heads, m_showStatusBits, m_showStatic);
             break;
         case eSASLogPageTypes::SECOND_MR_HEAD_RESISTANCE:
+            // if BIT 48 is set, then the value is a percentage, otherwise it is a raw value
             if ((vFarmFrame.at(page).secondMRHeadResistanceByHead.headValue[0] & BIT48) == BIT48)
             {
                 int_Percent_Dword_Data(headPage, "Second MR Head Resistance Percentage", reinterpret_cast<int64_t*>(vFarmFrame.at(page).secondMRHeadResistanceByHead.headValue), m_heads, m_showStatusBits, m_showStatic);
@@ -2475,7 +2516,7 @@ eReturnValues CSCSI_Farm_Log::print_Head_Information(eSASLogPageTypes type, JSON
             }
             break;
         case eSASLogPageTypes::LIFETIME_TERABYTES_WRITTEN:
-            //verion 4.57
+            //version 4.57 changes to GB, so if the version is less than 4.57, then we will display TB, otherwise we will display GB
             if (m_MajorRev >= 4 && m_MinorRev < 57)
             {
                 uint_Data(headPage, "Lifetime Terabytes Writtens", vFarmFrame.at(page).lifeTimeWritten.headValue, m_heads, m_showStatusBits, m_showStatic);
@@ -2498,11 +2539,13 @@ eReturnValues CSCSI_Farm_Log::print_Head_Information(eSASLogPageTypes type, JSON
             break;
         }
         case eSASLogPageTypes::TOTAL_VISIBLE_READ_ERRORS_SEEN:
+        {
             int_Data(headPage, "Visible Read Errors Seen", reinterpret_cast<int64_t*>(vFarmFrame.at(page).totalVisibleReadErrorsSeen.headValue), m_heads, m_showStatusBits, m_showStatic);
             break;
+        }
         case eSASLogPageTypes::LIFETIME_SECTORS_READ:
         {
-            //verion 4.57
+            //version 4.57 changes to GB, so if the version is less than 4.57, then we will display TB, otherwise we will display GB
             if (m_MajorRev >= 4 && m_MinorRev < 57)
             {
                 uint_Data(headPage, "Lifetime Sector Read in TB", vFarmFrame.at(page).lifetimeSectorsRead.headValue, m_heads, m_showStatusBits, m_showStatic);
@@ -2711,7 +2754,6 @@ void CSCSI_Farm_Log::print_All_Pages(JSONNODE *masterData)
         switch (pramCode)
             {
             case eSASLogPageTypes::FARM_HEADER_PARAMETER:
-                //get the Farm Header information;
                 break;
             case  eSASLogPageTypes::GENERAL_DRIVE_INFORMATION_PARAMETER:
                 print_Drive_Information(masterData, index);                     // get the id drive information at the time.
@@ -2796,7 +2838,6 @@ void CSCSI_Farm_Log::print_All_Pages(JSONNODE *masterData)
             case eSASLogPageTypes::LUN_REALLOCATION_3:
                 print_LUN_Actuator_Reallocation(masterData, index, static_cast<uint16_t>(eSASLogPageTypes::LUN_REALLOCATION_3));
                 break;
-
             case eSASLogPageTypes::LIFETIME_TERABYTES_WRITTEN:
             case eSASLogPageTypes::UNIQUE_UNRECOVERABLES_SINCE:
             case eSASLogPageTypes::UNIQUE_UNRECOVERALBES_BETWEEN:
@@ -2805,9 +2846,7 @@ void CSCSI_Farm_Log::print_All_Pages(JSONNODE *masterData)
             case eSASLogPageTypes::LIFETIME_SECTORS_READ:
                 print_Head_Information(pramCode, headPage, index);
                 break;
-
             case eSASLogPageTypes::SENSE_CODE_CLASS_1_0:
-            
             case eSASLogPageTypes::SENSE_CODE_CLASS_1_1:
             case eSASLogPageTypes::SENSE_CODE_CLASS_1_2:
             case eSASLogPageTypes::SENSE_CODE_CLASS_1_3:

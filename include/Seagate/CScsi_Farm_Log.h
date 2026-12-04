@@ -58,7 +58,7 @@ namespace opensea_parser {
         bool                        m_showStatic;                       //!< set to true to show all data statically 
 		
         bool strip_Active_Status(uint64_t* value);
-        const uint64_t read_Param(uint64_t& offset, bool reverse = false);
+        uint64_t read_Param(uint64_t& offset, bool reverse = false);
         void read_Head_Page(sHeadInformation& dest, uint64_t& offset);
         bool get_sFarmHeader(sScsiFarmHeader* fh, uint8_t* pData, uint64_t position);
         bool Get_sDriveInfo(sScsiDriveInfo *di, uint64_t offset);
