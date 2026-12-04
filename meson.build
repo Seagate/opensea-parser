@@ -276,6 +276,7 @@ opensea_src_dir + 'CScsi_Background_Scan_Log.cpp',
     opensea_src_dir + '/Seagate/Farm_Common.cpp',
     opensea_src_dir + '/Seagate/CFARM_Log.cpp',
     opensea_src_dir + '/Seagate/CAta_Farm_Log.cpp',
+    opensea_src_dir + '/Seagate/CAta_sense_code_data.cpp',
     opensea_src_dir + '/Seagate/CScsi_Farm_Log.cpp'
 )
 
