@@ -1,17 +1,16 @@
 
 # ---------------------------------------------
 # File: meson.build
-# Author: Ankur Gaikwad
-# Last Modified: 3/26/2024 
+# Last Modified: 12/2/2026 
 #
-# Seagate 2024
+# Seagate 2026
 #
 # Description: Builds ParserSolutions executables using 
 # meson. Places executables in meson base folder.
 # ---------------------------------------------
 
 
-project('opensea-parser', 'cpp',license: 'MPL-2.0', version : '1.0.2', default_options : ['warning_level=2', 'default_library=static'] )
+project('opensea-parser', 'cpp',license: 'MPL-2.0', version : '1.0.2', default_options : ['warning_level=2', 'default_library=static', 'cpp_std=gnu++17'] )
 message('opensea_parser')
 
 opensea_src_dir = './src/'
@@ -20,42 +19,8 @@ include_dir = ['./include', './include/Seagate']
 cpp = meson.get_compiler('cpp')
 cpp_version = cpp.version()
 
-project_defines = []
-project_args = []
-linker_flags = []
-
-if cpp.get_id() == 'msvc'
-  project_args += ['/std:c++17']
-elif cpp.has_argument('-std=gnu++17')
-  project_args += ['-std=gnu++17']
-elif cpp.has_argument('-std=gnu++11')
-  project_args += ['-std=gnu++11']
-else
-  error('Compiler does not support C++11 or C++17')
-endif
-
-add_project_arguments(project_args, language : 'cpp')
-
-machine = target_machine.system()
-architecture = target_machine.cpu_family()
-
-# Keep a small set of project-specific flags per buildtype.
-cpp_args = []
-
-# Ensure older GCC compilers get gnu++11 if they don't default to C++11
-if cpp.get_id().contains('gcc')
-    if cpp.version().version_compare('<5.0')
-        if cpp.has_argument('-std=gnu++11')
-            # Apply project-local C++11 flag for old compilers only
-            add_project_arguments('-std=gnu++11', language: 'cpp')
-        else
-            error('C++11/GNU++11 standard is required but was not able to be set!')
-        endif
-    endif
-endif
-
 if get_option('debug')
-  add_project_arguments('-D_DEBUG', language : 'c')
+  add_project_arguments(cpp.get_supported_arguments(['-D_DEBUG']), language : 'cpp')
 endif
 
 if cpp.get_id().contains('gcc') or cpp.get_id().contains('clang')
@@ -73,7 +38,6 @@ if cpp.get_id().contains('gcc') or cpp.get_id().contains('clang')
         '-Wunused-parameter',
         '-Wunused-value',
         '-Wduplicated-cond',
-        '-Wjump-misses-init',
         '-Wstringop-overflow',
         '-Wlogical-op',
         '-Wshift-overflow',
@@ -81,10 +45,7 @@ if cpp.get_id().contains('gcc') or cpp.get_id().contains('clang')
         '-Wshift-overflow=2',
         '-Wdouble-promotion',
         '-Wformat-security',
-        '-Wold-style-definition',
-        '-Wstrict-prototypes',
         '-Wmissing-declarations',
-        '-Wmissing-prototypes',
         '-Wchar-subscripts',
         '-Wundef',
         '-Wformat',
@@ -99,7 +60,6 @@ if cpp.get_id().contains('gcc') or cpp.get_id().contains('clang')
         '-fno-delete-null-pointer-checks',
         '-fno-strict-overflow',
         '-fno-strict-aliasing',
-        '-ftrivial-auto-var-init=zero',
         '-Wtrampolines',  #GCC only at this time
         '-Wincompatible-pointer-types-discards-qualifiers',
         '-Woverlength-strings',
@@ -228,7 +188,6 @@ elif cpp.get_id().contains('msvc')
         '/GS',  #security cookie for stack protection
         '/sdl',  #adds recommended security development lifecycle checks
         '/Qspectre',
-        '/guard:cf',  #control flow guard
         '/d2guard4',  #control flow guard
     ]
 
@@ -237,23 +196,23 @@ elif cpp.get_id().contains('msvc')
         warning_flags += '/QIntel-jcc-erratum'
     endif
 
-    linker_flags += [
-        '/guard:cf',  #control flow guard
-        '/SafeSEH',  #on by default in x64 so it is unrecognized otherwise.
-        '/NXCOMPAT',  #data execution prevention
-        '/dynamicbase',  #address space randomization
-    ]
 endif
 
 
 lib_src_files = files(
-   opensea_src_dir+ 'Opensea_Parser_Helper.cpp', opensea_src_dir + 'CLog.cpp' , opensea_src_dir + 'CAta_Ext_DST_Log.cpp', opensea_src_dir + 'CAta_Device_Stat_Log.cpp', opensea_src_dir + 'CAta_Ext_Comprehensive_Log.cpp' , opensea_src_dir + 'CAta_Identify_Log.cpp', opensea_src_dir + 'CAta_Power_Condition_Log.cpp' , 
-
-opensea_src_dir + 'CAta_NCQ_Command_Error_Log.cpp', opensea_src_dir + 'CAta_SMART_Log_Dir.cpp', opensea_src_dir + 'CScsi_Log.cpp', opensea_src_dir + 'CScsi_Application_Client_Log.cpp',
-
-opensea_src_dir + 'CScsi_Background_Operation_Log.cpp', 
-
-opensea_src_dir + 'CScsi_Background_Scan_Log.cpp',
+    opensea_src_dir + 'Opensea_Parser_Helper.cpp', 
+    opensea_src_dir + 'CLog.cpp', 
+    opensea_src_dir + 'CAta_Ext_DST_Log.cpp', 
+    opensea_src_dir + 'CAta_Device_Stat_Log.cpp', 
+    opensea_src_dir + 'CAta_Ext_Comprehensive_Log.cpp', 
+    opensea_src_dir + 'CAta_Identify_Log.cpp', 
+    opensea_src_dir + 'CAta_Power_Condition_Log.cpp',
+    opensea_src_dir + 'CAta_NCQ_Command_Error_Log.cpp', 
+    opensea_src_dir + 'CAta_SMART_Log_Dir.cpp', 
+    opensea_src_dir + 'CScsi_Log.cpp', 
+    opensea_src_dir + 'CScsi_Application_Client_Log.cpp',
+    opensea_src_dir + 'CScsi_Background_Operation_Log.cpp',
+    opensea_src_dir + 'CScsi_Background_Scan_Log.cpp',
     opensea_src_dir + 'CScsi_Cache_Statistics_Log.cpp',
     opensea_src_dir + 'CScsi_Environmental_Logs.cpp',
     opensea_src_dir + 'CScsi_Temperature_Log.cpp',
@@ -262,8 +221,8 @@ opensea_src_dir + 'CScsi_Background_Scan_Log.cpp',
     opensea_src_dir + 'CScsi_Format_Status_Log.cpp',
     opensea_src_dir + 'CScsi_Informational_Exeptions_Log.cpp',
     opensea_src_dir + 'CScsi_Logical_Block_Provisioning_Log.cpp',
-    opensea_src_dir +  'CScsi_Non_Medium_Error_Count_Log.cpp',
-    opensea_src_dir +  'CScsi_Page_19h_Cache_Memory_Statistics_Log.cpp',
+    opensea_src_dir + 'CScsi_Non_Medium_Error_Count_Log.cpp',
+    opensea_src_dir + 'CScsi_Page_19h_Cache_Memory_Statistics_Log.cpp',
     opensea_src_dir + 'CScsi_Page_19h_Command_Duration_Limits_Log.cpp',
     opensea_src_dir + 'CScsi_Pending_Defects_Log.cpp',
     opensea_src_dir + 'CScsi_Power_Condition_Transitions_Log.cpp',
@@ -276,14 +235,32 @@ opensea_src_dir + 'CScsi_Background_Scan_Log.cpp',
     opensea_src_dir + '/Seagate/Farm_Common.cpp',
     opensea_src_dir + '/Seagate/CFARM_Log.cpp',
     opensea_src_dir + '/Seagate/CAta_Farm_Log.cpp',
-    opensea_src_dir + '/Seagate/CScsi_Farm_Log.cpp'
+    opensea_src_dir + '/Seagate/CScsi_Farm_Log.cpp',
+	opensea_src_dir + '/Seagate/CAta_sense_code_data.cpp',
 )
 
-opensea_common = subproject('opensea-common')
-opensea_common_dep = opensea_common.get_variable('opensea_common_dep')
+opensea_common_dir = meson.project_source_root() / '..' / 'opensea-common'/ 'build'
 
-libjson = subproject('libjson')
-libjson_dep = libjson.get_variable('libjson_dep')
+opensea_common_dep = cpp.find_library(
+  'libopensea-common',
+  dirs : opensea_common_dir,
+  required : true,
+  static : true
+)
+opensea_common_dep = declare_dependency(
+    include_directories: include_directories('../opensea-common/include'),
+)
+
+libjson_dir = meson.project_source_root() / '..' / 'libjson' / 'build'
+libjson_dep = cpp.find_library(
+  'libjson',
+  dirs : libjson_dir,
+  required : true,
+  static : true
+)
+libjson_dep = declare_dependency(
+    include_directories: include_directories('../libjson'),
+)
 
 opensea_parser = static_library('opensea_parser', lib_src_files, cpp_args: cpp.get_supported_arguments(warning_flags), dependencies: [opensea_common_dep,libjson_dep] ,include_directories : include_dir)
 
