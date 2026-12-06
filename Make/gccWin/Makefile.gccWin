@@ -1,7 +1,7 @@
 #
 # Do NOT modify or remove this copyright and license
 #
-# Copyright (c) 2012 - 202 Seagate Technology LLC and/or its Affiliates, All Rights Reserved
+# Copyright (c) 2012 - 2026 Seagate Technology LLC and/or its Affiliates, All Rights Reserved
 #
 # This software is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -18,7 +18,7 @@ MAJOR = 0
 #Change the Minor version when new features are added.
 MINOR = 0
 #Change the patch version when only bug fixes are made.
-PATCH = 0
+PATCH = 1
 VERSION = $(MAJOR).$(MINOR).$(PATCH)
 SRC_DIR=../../src/
 INC_DIR=-I../../include -I../../include/Seagate -I../../../opensea-common/include -I../../../libjson
@@ -31,18 +31,18 @@ else ifneq (,$(findstring MINGW64,$(MYUNAME)))
 endif
 
 ifneq (,$(findstring Linux,$(MYUNAME)))
-	CC = x86_64-w64-mingw32-gcc
+	CXX = x86_64-w64-mingw32-gcc
 	AR = x86_64-w64-mingw32-ar
 else
-	CC = gcc
+	CXX = g++
 	AR = ar
 endif
 
 #turning off format warnings because they are EVERYWHERE but only in minGW which is due to backwards compatibility warnings.
 #I tried using __USE_MINGW_ANSI_STDIO, but this didn't solve the problem either. - TJE
 #https://sourceforge.net/p/mingw-w64/mailman/mingw-w64-public/thread/20120411101049.GA4263%40glandium.org/#msg29128250
-CFLAGS ?= -Wall -Wextra -Wno-format
-CFLAGS += -c -fPIC -I. -std=gnu99
+CXXFLAGS ?= -Wall -Wextra -Wno-format
+CXXFLAGS += -c -fPIC -I. -std=gnu++17
 
 LDFLAGS = -Wall
 LDLIBS = \
@@ -57,21 +57,21 @@ endif
 
 LIB_SRC_FILES = \
     $(SRC_DIR)Opensea_Parser_Helper.cpp\
-    $(SRC_DIR)CLog.cpp\
+	$(SRC_DIR)CLog.cpp\
     $(SRC_DIR)CAta_Ext_DST_Log.cpp\
-    $(SRC_DIR)CAta_Device_Stat_Log.cpp\
+	$(SRC_DIR)CAta_Device_Stat_Log.cpp\
     $(SRC_DIR)CAta_Ext_Comprehensive_Log.cpp\
-    $(SRC_DIR)CAta_Identify_Log.cpp\
+	$(SRC_DIR)CAta_Identify_Log.cpp\
     $(SRC_DIR)CAta_Power_Condition_Log.cpp\
-    $(SRC_DIR)CAta_NCQ_Command_Error_Log.cpp\
+	$(SRC_DIR)CAta_NCQ_Command_Error_Log.cpp\
     $(SRC_DIR)CAta_SMART_Log_Dir.cpp\
-    $(SRC_DIR)CScsi_Log.cpp\
+	$(SRC_DIR)CScsi_Log.cpp\
     $(SRC_DIR)CScsi_Application_Client_Log.cpp\
-    $(SRC_DIR)CScsi_Background_Operation_Log.cpp\
+	$(SRC_DIR)CScsi_Background_Operation_Log.cpp\
     $(SRC_DIR)CScsi_Background_Scan_Log.cpp\
-    $(SRC_DIR)CScsi_Cache_Statistics_Log.cpp\
-    $(SRC_DIR)CScsi_Environmental_Logs.cpp\
-    $(SRC_DIR)CScsi_Temperature_Log.cpp\
+	$(SRC_DIR)CScsi_Cache_Statistics_Log.cpp\
+	$(SRC_DIR)CScsi_Environmental_Logs.cpp\
+	$(SRC_DIR)CScsi_Temperature_Log.cpp\
     $(SRC_DIR)CScsi_Error_Counter_Log.cpp\
     $(SRC_DIR)CScsi_Factory_Log.cpp\
     $(SRC_DIR)CScsi_Format_Status_Log.cpp\
@@ -88,6 +88,11 @@ LIB_SRC_FILES = \
     $(SRC_DIR)CScsi_Start_Stop_Cycle_Counter_Log.cpp\
     $(SRC_DIR)CScsi_Supported_LogPages_Log.cpp\
     $(SRC_DIR)CScsi_Zoned_Device_Statistics_Log.cpp\
+    $(SRC_DIR)/Seagate/Farm_Common.cpp\
+	$(SRC_DIR)/Seagate/CFARM_Log.cpp\
+	$(SRC_DIR)/Seagate/CAta_Farm_Log.cpp\
+	$(SRC_DIR)/Seagate/CScsi_Farm_Log.cpp\
+	$(SRC_DIR)/Seagate/CAta_sense_code_data.cpp\
 
 
 PROJECT_DEFINES += -DSTATIC_OPENSEA_PARSER
@@ -96,9 +101,9 @@ PROJECT_DEFINES += -D_CRT_SECURE_NO_WARNINGS -D_CRT_NONSTDC_NO_DEPRECATE
 
 
 #All of the source files have associated object files
-LIB_OBJ_FILES = $(LIB_SRC_FILES:.c=.o)
+LIB_OBJ_FILES = $(LIB_SRC_FILES:.cpp=.o)
 LIBS = lib$(NAME).a
-#DEPFILES = $(LIB_SRC_FILES:.c=.d)
+#DEPFILES = $(LIB_SRC_FILES:.cpp=.d)
 
 #-include $(DEPFILES)
 
@@ -108,16 +113,16 @@ FILE_OUTPUT_DIR = lib
 all: clean mkoutputdir $(LIBS)
 
 seasaw-libs:
-%.o: %.c
-	$(CC) $(CFLAGS) $(PROJECT_DEFINES) $(INC_DIR) $< -o $@
+%.o: %.cpp
+	$(CXX) $(CXXFLAGS) $(PROJECT_DEFINES) $(INC_DIR) $< -o $@
 
 $(LIBS): $(LIB_OBJ_FILES) seasaw-libs
 	rm -f $(FILE_OUTPUT_DIR)/$@
 	$(AR) cq $(FILE_OUTPUT_DIR)/$@ $(LIB_OBJ_FILES)
 
-	$(CC) -shared $(LIB_OBJ_FILES) $(LDFLAGS) $(LDLIBS) -o $(FILE_OUTPUT_DIR)/lib$(NAME).so.$(VERSION)
+	$(CXX) -shared $(LIB_OBJ_FILES) $(LDFLAGS) $(LDLIBS) -o $(FILE_OUTPUT_DIR)/lib$(NAME).so.$(VERSION)
 	@echo "============================================================"
-	@echo "opensea-parser Makefile version: "$(VERSION)  "OS: "$(OS)
+	@echo "opensea-parser Makefile version: "$(VERSION)  "OS: "$(MYUNAME)
 	@echo "============================================================"
 
 clean:
