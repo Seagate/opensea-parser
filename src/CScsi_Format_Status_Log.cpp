@@ -283,14 +283,46 @@ void CScsiFormatStatusLog::process_Format_Status_Data_Variable_Length(JSONNODE *
 //! \fn get_Format_Status_Data
 //
 //! \brief
-//!   Description: parser out the data for the Format Status Log
+//   Description: Parses and processes SCSI Format Status Log page data into JSON format.
+// This function parses the Format Status Log(Log Page 08h) from the internal
+//  buffer(`v_Buff`) and converts the extracted parameter data into a JSON
+//    representation appended to the supplied master JSON node.
+//   
+//   The function iterates through all log parameters, validates buffer bounds,
+//   extracts parameter values based on their length, and dispatches the parsed
+//   data to the appropriate processing helper :
+//  -`process_Format_Status_Data()`
+//  -`process_Format_Status_Data_Variable_Length()`
+// 
+//  Supported fixed parameter lengths are :
+//  -1 byte
+//  -2 bytes
+//  -4 bytes
+//  -8 bytes
+// 
+// Variable - length parameter data is handled when :
+// -`paramCode == 0x0000`
+//  -`paramLength > 8`
+// 
+//! \param[in, out] masterData- Pointer to the parent JSON node that receives the generated
+// "Format Status Log 08h" child node.
 //
-//  Entry:
-//! \param masterData - Json node that holds all the data 
+//! \return eReturnValues
+// -`SUCCESS`          : Log page successfully parsed and added to JSON output.
+// -`BAD_PARAMETER` : Invalid buffer boundaries, unsupported parameter
+// length, or malformed log page data encountered.
+// -`MEMORY_FAILURE` : Internal buffer is empty or unavailable.
+// -`IN_PROGRESS` : Initial default state before processing completes.
 //
-//  Exit:
-//!   \return eReturnValues
-//
+//! \note
+//  The function assumes that :
+// -`v_Buff` contains valid SCSI log page data.
+//  -`m_PageLength` and `m_bufferLength` are initialized correctly.
+//  -Multi - byte values are stored in big - endian byte order.
+// 
+//! \warning
+// The function performs direct reinterpret casts into internal buffer memory.
+// Buffer contents and alignment must remain valid for the duration of parsing.
 //---------------------------------------------------------------------------
 eReturnValues CScsiFormatStatusLog::get_Format_Status_Data(JSONNODE *masterData)
 {
@@ -318,7 +350,7 @@ eReturnValues CScsiFormatStatusLog::get_Format_Status_Data(JSONNODE *masterData)
                     }
                     else
                     {
-                        //json_push_back(masterData, pageInfo);
+                        // return bad parameter
                         return eReturnValues::BAD_PARAMETER;
                     }
                 }
@@ -326,68 +358,74 @@ eReturnValues CScsiFormatStatusLog::get_Format_Status_Data(JSONNODE *masterData)
                 {
                     switch (m_Format->paramLength)
                     {
-                    case 1:
-                    {
-                        if ((offset + m_Format->paramLength) < m_bufferLength)
+                        case 1:
                         {
-                            m_Value = v_Buff.at(offset);
-                            offset += m_Format->paramLength;
+                            if ((offset + m_Format->paramLength) < m_bufferLength)
+                            {
+                                m_Value = v_Buff.at(offset);
+                                offset += m_Format->paramLength;
+                            }
+                            else
+                            {
+                                // return bad parameter
+                                return eReturnValues::BAD_PARAMETER;
+                            }
+                            break;
                         }
-                        else
+                        case 2:
                         {
+                            if ((offset + m_Format->paramLength) < m_bufferLength)
+                            {
+                                m_Value = M_BytesTo2ByteValue(v_Buff.at(offset), v_Buff.at(offset + 1));
+                                offset += m_Format->paramLength;
+                            }
+                            else
+                            {
+                                // return bad parameter
+                                return eReturnValues::BAD_PARAMETER;
+                            }
+                            break;
+                        }
+                        case 4:
+                        {
+                            if ((offset + m_Format->paramLength) < m_bufferLength)
+                            {
+                                m_Value = M_BytesTo4ByteValue(v_Buff.at(offset), v_Buff.at(offset + 1), v_Buff.at(offset + 2), v_Buff.at(offset + 3));
+                                offset += m_Format->paramLength;
+                            }
+                            else
+                            {
+                                // return bad parameter
+                                return eReturnValues::BAD_PARAMETER;
+                            }
+                            break;
+                        }
+                        case 8:
+                        {
+                            if ((offset + m_Format->paramLength) < m_bufferLength)
+                            {
+                                m_Value = M_BytesTo8ByteValue(v_Buff.at(offset), v_Buff.at(offset + 1), v_Buff.at(offset + 2), v_Buff.at(offset + 3), v_Buff.at(offset + 4), v_Buff.at(offset + 5), v_Buff.at(offset + 6), v_Buff.at(offset + 7));
+                                offset += m_Format->paramLength;
+                            }
+                            else
+                            {
+                                // return bad parameter
+                                return eReturnValues::BAD_PARAMETER;
+                            }
+                            break;
+                        }
+                        default:
+                        {
+                            // return bad parameter
                             return eReturnValues::BAD_PARAMETER;
                         }
-                        break;
-                    }
-                    case 2:
-                    {
-                        if ((offset + m_Format->paramLength) < m_bufferLength)
-                        {
-                            m_Value = M_BytesTo2ByteValue(v_Buff.at(offset), v_Buff.at(offset + 1));
-                            offset += m_Format->paramLength;
-                        }
-                        else
-                        {
-                            return eReturnValues::BAD_PARAMETER;
-                        }
-                        break;
-                    }
-                    case 4:
-                    {
-                        if ((offset + m_Format->paramLength) < m_bufferLength)
-                        {
-                            m_Value = M_BytesTo4ByteValue(v_Buff.at(offset), v_Buff.at(offset + 1), v_Buff.at(offset + 2), v_Buff.at(offset + 3));
-                            offset += m_Format->paramLength;
-                        }
-                        else
-                        {
-                            return eReturnValues::BAD_PARAMETER;
-                        }
-                        break;
-                    }
-                    case 8:
-                    {
-                        if ((offset + m_Format->paramLength) < m_bufferLength)
-                        {
-                            m_Value = M_BytesTo8ByteValue(v_Buff.at(offset), v_Buff.at(offset + 1), v_Buff.at(offset + 2), v_Buff.at(offset + 3), v_Buff.at(offset + 4), v_Buff.at(offset + 5), v_Buff.at(offset + 6), v_Buff.at(offset + 7));
-                            offset += m_Format->paramLength;
-                        }
-                        else
-                        {
-                            return eReturnValues::BAD_PARAMETER;
-                        }
-                        break;
-                    }
-                    default:
-                    {
-                        return eReturnValues::BAD_PARAMETER;
-                    }
                     }
                     process_Format_Status_Data(pageInfo);
                 }
             }
             else
             {
+                // return bad parameter
                 return eReturnValues::BAD_PARAMETER;
             }
         }
@@ -397,6 +435,7 @@ eReturnValues CScsiFormatStatusLog::get_Format_Status_Data(JSONNODE *masterData)
     }
     else
     {
+        // return memory failure
         retStatus = eReturnValues::MEMORY_FAILURE;
     }
     return retStatus;
