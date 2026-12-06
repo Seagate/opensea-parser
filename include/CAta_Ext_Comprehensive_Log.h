@@ -35,6 +35,10 @@ namespace opensea_parser {
         bool                                m_fileName;                                                 //!< set to true if the file name is set
 	
 		eReturnValues parse_Ext_Comp_Structure(uint32_t structNumber, uint32_t sector, JSONNODE *structureData);
+        void add_Ext_Comp_Header_Info(JSONNODE *EComp);
+        void parse_Ext_Comp_Opcode(uint32_t opcodeNumber, uint32_t &wOffset, JSONNODE *EComp);
+        void parse_Ext_Comp_Command_Data(uint32_t cmdNumber, uint32_t &wOffset, JSONNODE *opcode, uint8_t &deviceControl);
+        void parse_Ext_Comp_Error_Data(uint32_t &wOffset, uint8_t deviceControl, JSONNODE *opcode);
 		eReturnValues get_State_Meaning(std::string *stateMeaning, uint8_t state);
 		
     public:
