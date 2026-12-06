@@ -2,7 +2,7 @@
 #
 # Do NOT modify or remove this copyright and license
 #
-# Copyright (c) 2017 - 2019 Seagate Technology LLC and/or its Affiliates, All Rights Reserved
+# Copyright (c) 2017 - 2026 Seagate Technology LLC and/or its Affiliates, All Rights Reserved
 #
 # This software is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -19,7 +19,6 @@ MINOR=2
 PATCH=16
 
 UNAME := $(shell uname -s)
-OS=$(shell uname)
 
 ifeq ($(UNAME),Darwin)
     LXXFLAGS += -shared -undefined dynamic_lookup -Wall
@@ -35,7 +34,7 @@ CXXFLAGS ?= -Wall -Wextra -Werror=old-style-cast -Wshadow -Wmaybe-uninitialized 
     -Wlogical-op -Wdouble-promotion -Wformat-security
 CXXFLAGS += -c -fPIC -std=c++17 -I.
 ARCHIVE ?= ar
-LFLAGS ?= -Wall-Wl,--whole-archive ../../../opensea-common/Make/gcc/lib/$(FILE_OUTPUT_DIR)/libopensea-common.a -Wl,--no-whole-archive
+LFLAGS ?= -Wall -Wl,--whole-archive ../../../opensea-common/Make/gcc/lib/$(FILE_OUTPUT_DIR)/libopensea-common.a -Wl,--no-whole-archive
 LIB_SRC_FILES = \
     $(SRC_DIR)Opensea_Parser_Helper.cpp\
     $(SRC_DIR)CLog.cpp\
@@ -73,10 +72,10 @@ LIB_SRC_FILES = \
     $(SRC_DIR)/Seagate/CFARM_Log.cpp\
     $(SRC_DIR)/Seagate/CAta_Farm_Log.cpp\
     $(SRC_DIR)/Seagate/CScsi_Farm_Log.cpp\
-	$(SRC_DIR)/Seagate/CAta_sense_code_data.cpp\
+	$(SRC_DIR)/Seagate/CAta_sense_code_data.cpp
 
 
-PROJECT_DEFINES += #-D_DEBUG
+# PROJECT_DEFINES += -D_DEBUG
 
 #All of the source files have associated object files
 LIB_OBJ_FILES = $(LIB_SRC_FILES:.cpp=.o)
@@ -92,8 +91,8 @@ FILE_OUTPUT_DIR=lib
 #gcc 5.5 and up : -Wlogical-not-parentheses
 #    6.5 and up : -Wnull-dereference -Wduplicated-cond -Wshift-overflow=2
 ifeq ($(UNAME),Linux)
-	GCC_VERSION_STRING = $(shell $(CC) -dumpversion)
-	GCC_VER = $(subst ., ,$(GCC_VERSION_STRING))
+	GCC_VERSION = $(shell $(CXX) -dumpfullversion)
+	GCC_VER = $(subst ., ,$(GCC_VERSION))
 	GCC_MAJOR = $(word 1,$(GCC_VER))
 	GCC_MINOR = $(word 2,$(GCC_VER))
 	GCC_SUBMINOR = $(word 3,$(GCC_VER))
@@ -146,7 +145,7 @@ mkoutputdir:
 
 banner:
 	@echo "============================================================"
-	@echo "opensea-parser Makefile version: "$(MAJOR).$(MINOR).$(PATCH)  "OS: "$(OS)
+	@echo "opensea-parser Makefile version: "$(MAJOR).$(MINOR).$(PATCH)  "OS: "$(UNAME)
 	@echo "============================================================"
 
 done:
