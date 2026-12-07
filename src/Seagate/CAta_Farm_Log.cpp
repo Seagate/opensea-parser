@@ -1094,6 +1094,7 @@ eReturnValues CATA_Farm_Log::print_Head_Information(JSONNODE *masterData, uint32
         int_Data(headInfo, "MR Head Resistance", vFarmFrame.at(page).reliPage.MRHeadResistance, m_heads, m_showStatusBits, m_showStatic);
     }
     int_Data(headInfo, "Velocity Observer", vFarmFrame.at(page).reliPage.velocityObserver, m_heads, m_showStatusBits, m_showStatic);
+    int_Data(headInfo, "Servo Velocity No Timing Mark Detect", vFarmFrame.at(page).reliPage.numberOfVelocityObserver, m_heads, m_showStatusBits, m_showStatic);
     sflyHeightData(headInfo,"Fly height clearance delta OD", 0.001, vFarmFrame.at(page).reliPage.flyHeightClearance, OUTER, WORDINT0, m_heads, m_showStatusBits, m_showStatic);
     sflyHeightData(headInfo, "Fly height clearance delta ID", 0.001, vFarmFrame.at(page).reliPage.flyHeightClearance, INNER, WORDINT0, m_heads, m_showStatusBits, m_showStatic);
     sflyHeightData(headInfo, "Fly height clearance delta MD", 0.001, vFarmFrame.at(page).reliPage.flyHeightClearance, MIDDLE, WORDINT0, m_heads, m_showStatusBits, m_showStatic);
