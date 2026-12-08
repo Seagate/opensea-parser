@@ -939,27 +939,27 @@ eReturnValues CATA_Farm_Log::print_Enviroment_Information(JSONNODE *masterData, 
     set_json_float_With_Status(pageInfo, "Minimum 5 volts", volts, vFarmFrame.at(page).environmentPage.min5v, m_showStatusBits);
     volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.max5v)) * static_cast<double>(.001F);
     set_json_float_With_Status(pageInfo, "Maximum 5 volts", volts, vFarmFrame.at(page).environmentPage.max5v, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerAvg12v)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerAvg12v));
     set_json_float_With_Status(pageInfo, "Average 12V Power mW", volts, vFarmFrame.at(page).environmentPage.powerAvg12v, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerMin12v)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerMin12v));
     set_json_float_With_Status(pageInfo, "Minimum 12V Power mW", volts, vFarmFrame.at(page).environmentPage.powerMin12v, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerMax12v)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerMax12v));
     set_json_float_With_Status(pageInfo, "Maximum 12V Power mW", volts, vFarmFrame.at(page).environmentPage.powerMax12v, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerAvg5v)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerAvg5v));
     set_json_float_With_Status(pageInfo, "Average 5V Power mW", volts, vFarmFrame.at(page).environmentPage.powerAvg5v, m_showStatusBits);  
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerMin5v)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerMin5v));
     set_json_float_With_Status(pageInfo, "Minimum 5V Power mW", volts, vFarmFrame.at(page).environmentPage.powerMin5v, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerMax5v)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.powerMax5v));
     set_json_float_With_Status(pageInfo, "Maximum 5V Power mW", volts, vFarmFrame.at(page).environmentPage.powerMax5v, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.minPower12V)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.minPower12V));
     set_json_float_With_Status(pageInfo,"Minimum 12V Power mV since last reset", volts, vFarmFrame.at(page).environmentPage.minPower12V, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.maxPower12V)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.maxPower12V));
     set_json_float_With_Status(pageInfo, "Maximum 12V Power mV since last reset", volts, vFarmFrame.at(page).environmentPage.maxPower12V, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.minPower5V)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.minPower5V));
     set_json_float_With_Status(pageInfo, "Minimum 5V Power mV since last reset", volts, vFarmFrame.at(page).environmentPage.minPower5V, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.maxPower5V)) * static_cast<double>(.001F);
+    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.maxPower5V));
     set_json_float_With_Status(pageInfo, "Maximum 5V Power mV since last reset", volts, vFarmFrame.at(page).environmentPage.maxPower5V, m_showStatusBits);
-    volts = static_cast<double>(M_Word0(vFarmFrame.at(page).environmentPage.timeSinceLast)) / static_cast<double>(60.0F);
+    volts = static_cast<double>(vFarmFrame.at(page).environmentPage.timeSinceLast & UINT64_C(0x00FFFFFFFFFFFFFF)) / static_cast<double>(60.0F);
     set_json_float_With_Status(pageInfo, "Time Since last power cycle or pulling of FARM (hours)", volts, vFarmFrame.at(page).environmentPage.timeSinceLast, m_showStatusBits);
 
     json_push_back(masterData, pageInfo);
@@ -1069,11 +1069,11 @@ eReturnValues CATA_Farm_Log::print_Head_Information(JSONNODE *masterData, uint32
     //verion 4.20
     if ((m_MajorRev >= 4 && m_MinorRev > 20) || m_showStatic)
     {
-        uint_Data(headInfo, "Cum Lifetime Unrecoverable Read Repeating", vFarmFrame.at(page).errorPage.cumLifeUnRecoveralbeReadByhead, m_heads, m_showStatusBits, m_showStatusBits);
-        uint_Data(headInfo, "Cum Lifetime Unrecoverable Read Unique", vFarmFrame.at(page).errorPage.cumLiveUnRecoveralbeReadUnique, m_heads, m_showStatusBits, m_showStatusBits);
+        uint_Data(headInfo, "Cum Lifetime Unrecoverable Read Repeating", vFarmFrame.at(page).errorPage.cumLifeUnRecoveralbeReadByhead, m_heads, m_showStatusBits, m_showStatic);
+        uint_Data(headInfo, "Cum Lifetime Unrecoverable Read Unique", vFarmFrame.at(page).errorPage.cumLiveUnRecoveralbeReadUnique, m_heads, m_showStatusBits, m_showStatic);
 
-        uint_Data(headInfo, "Unique unrecoverable sectors since the last FARM Frame", vFarmFrame.at(page).errorPage.lastUniqueURE, m_heads, m_showStatusBits, m_showStatusBits);
-        int_Data(headInfo, "Unique unrecoverable sectors previous FARM Frame", vFarmFrame.at(page).errorPage.betweenUniqueURE, m_heads, m_showStatusBits, m_showStatusBits);
+        uint_Data(headInfo, "Unique unrecoverable sectors since the last FARM Frame", vFarmFrame.at(page).errorPage.lastUniqueURE, m_heads, m_showStatusBits, m_showStatic);
+        int_Data(headInfo, "Unique unrecoverable sectors previous FARM Frame", vFarmFrame.at(page).errorPage.betweenUniqueURE, m_heads, m_showStatusBits, m_showStatic);
         uint_Data(headInfo, "Visible Read Errors Seen", vFarmFrame.at(page).errorPage.VisableReadErrors, m_heads, m_showStatusBits, m_showStatic);
     }
     

@@ -2081,15 +2081,15 @@ eReturnValues CSCSI_Farm_Log::print_Enviroment_Statistics_Page_07(JSONNODE *mast
         TempValue = static_cast<double>(M_Word0(check_Status_Strip_Status(vFarmFrame.at(page).envStatPage07.max5v)) * 0.001L);
         set_json_float_With_Status(pageInfo, "Maximum 5 volts", TempValue, vFarmFrame.at(page).envStatPage07.max5v, m_showStatusBits);
 
-        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.min12vMv)) * static_cast<double>(.001F);
+        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.min12vMv));
         set_json_float_With_Status(pageInfo, "12V Min Power mV since last reset", TempValue, vFarmFrame.at(page).envStatPage07.min12vMv, m_showStatusBits);
-        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.max12vMv)) * static_cast<double>(.001F);
+        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.max12vMv));
         set_json_float_With_Status(pageInfo, "12V Max Power mV since last reset", TempValue, vFarmFrame.at(page).envStatPage07.max12vMv, m_showStatusBits);
-        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.min5vMv)) * static_cast<double>(.001F);
+        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.min5vMv));
         set_json_float_With_Status(pageInfo, "5V Min Power mV since last reset", TempValue, vFarmFrame.at(page).envStatPage07.min5vMv, m_showStatusBits);
-        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.max5vMv)) * static_cast<double>(.001F);
+        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.max5vMv));
         set_json_float_With_Status(pageInfo, "5V Max Power mV since last reset", TempValue, vFarmFrame.at(page).envStatPage07.max5vMv, m_showStatusBits);
-        TempValue = static_cast<double>(M_Word0(vFarmFrame.at(page).envStatPage07.timeSinceLastPowerCycle));
+        TempValue = static_cast<double>(vFarmFrame.at(page).envStatPage07.timeSinceLastPowerCycle & UINT64_C(0x00FFFFFFFFFFFFFF));
         set_json_float_With_Status(pageInfo, "Time Since last power cycle or pulling of FARM (minutes)", TempValue, vFarmFrame.at(page).envStatPage07.timeSinceLastPowerCycle, m_showStatusBits);
 
     }
