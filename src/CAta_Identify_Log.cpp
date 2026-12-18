@@ -404,7 +404,7 @@ eReturnValues CAta_Identify_log::parse_Device_Info()
     }
 
     //maxLBA
-    m_sDriveInfo.maxLBA28 = M_WordsTo4ByteValue(identWordPtr[60], identWordPtr[61]);
+    m_sDriveInfo.maxLBA28 = words_To_Uint32(identWordPtr[61], identWordPtr[60]);
     m_sDriveInfo.maxLBA48 = M_WordsTo8ByteValue(identWordPtr[100], identWordPtr[101], identWordPtr[102], identWordPtr[103]);
     word_Swap_32(&m_sDriveInfo.maxLBA28);
     word_Swap_64(&m_sDriveInfo.maxLBA48);
@@ -416,7 +416,7 @@ eReturnValues CAta_Identify_log::parse_Device_Info()
         //word 117 is only valid when word 106 bit 12 is set
         if ((identWordPtr[106] & BIT12) == BIT12)
         {
-            m_sDriveInfo.sSizes.logicalSectorSize =  M_WordsTo4ByteValue(identWordPtr[118], identWordPtr[117]);
+            m_sDriveInfo.sSizes.logicalSectorSize =  words_To_Uint32(identWordPtr[118], identWordPtr[117]);
             m_sDriveInfo.sSizes.logicalSectorSize *= 2;                                              //convert to words to bytes
         }
         else                                                                                //means that logical sector size is 512bytes
@@ -2380,7 +2380,7 @@ bool CAta_Identify_Log_03::get_Background_Operations_Capabilities(JSONNODE *bgOp
             opensea_parser::set_Json_Bool(data, "ABO IR Mode Supported", false);
         }
         temp.str("");temp.clear();
-        temp << std::dec << M_WordsTo4ByteValue(M_Word2(m_pCap->backgroundOpsCapabilities), M_Word1(m_pCap->backgroundOpsCapabilities));
+        temp << std::dec << words_To_Uint32(M_Word2(m_pCap->backgroundOpsCapabilities), M_Word1(m_pCap->backgroundOpsCapabilities));
         json_push_back(data, json_new_a("ABO Minimum Fraction field", temp.str().c_str()));
 
         temp.str("");temp.clear();
