@@ -242,7 +242,7 @@ lib_src_files = files(
 opensea_common_dir = meson.project_source_root() / '..' / 'opensea-common'/ 'build'
 
 opensea_common_dep = cpp.find_library(
-  'libopensea-common',
+  'opensea-common',
   dirs : opensea_common_dir,
   required : true,
   static : true
