@@ -238,6 +238,7 @@ lib_src_files = files(
     opensea_src_dir + '/Seagate/CScsi_Farm_Log.cpp',
 	opensea_src_dir + '/Seagate/CAta_sense_code_data.cpp',
 )
+message('PATH = ' + run_command('sh', '-c', 'echo $PATH', check : true).stdout())
 
 opensea_common_dir = meson.project_source_root() / '..' / 'opensea-common'/ 'build'
 
@@ -247,9 +248,17 @@ opensea_common_dep = cpp.find_library(
   required : true,
   static : true
 )
+message('PATH = ' + run_command('sh', '-c', 'echo $PATH', check : true).stdout())
+
 opensea_common_dep = declare_dependency(
     include_directories: include_directories('../opensea-common/include'),
 )
+message('PATH = ' + run_command('sh', '-c', 'echo $PATH', check : true).stdout())
+message(run_command(
+  'sh', '-c',
+  'for p in $(echo $PATH | tr ":" " "); do echo "=== $p ==="; ls -la "$p"; done',
+  check : false
+).stdout())
 
 libjson_dir = meson.project_source_root() / '..' / 'libjson' / 'build'
 libjson_dep = cpp.find_library(
