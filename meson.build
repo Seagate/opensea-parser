@@ -10,7 +10,7 @@
 # ---------------------------------------------
 
 
-project('opensea-parser', 'cpp',license: 'MPL-2.0', version : '1.0.2', default_options : ['warning_level=2', 'default_library=static', 'cpp_std=gnu++17'] )
+project('opensea-parser', 'cpp',license: 'MPL-2.0', version : '1.0.2', default_options : ['warning_level=2', 'default_library=static', 'cpp_std=gnu++17,c++17'] )
 message('opensea_parser')
 
 opensea_src_dir = './src/'
@@ -239,25 +239,13 @@ lib_src_files = files(
 	opensea_src_dir + '/Seagate/CAta_sense_code_data.cpp',
 )
 
-opensea_common_dir = meson.project_source_root() / '..' / 'opensea-common'/ 'build'
-
-opensea_common_dep = cpp.find_library(
-  'libopensea-common',
-  dirs : opensea_common_dir,
-  required : true,
-  static : true
-)
+# opensea-parser is a static library, so it only needs the headers of opensea-common and libjson.
+# find_library is not used here: it needs prebuilt libraries to exist (it fails on a fresh checkout and on Windows,
+# where the file names differ), and its result was replaced by the declare_dependency calls below anyway.
 opensea_common_dep = declare_dependency(
     include_directories: include_directories('../opensea-common/include'),
 )
 
-libjson_dir = meson.project_source_root() / '..' / 'libjson' / 'build'
-libjson_dep = cpp.find_library(
-  'libjson',
-  dirs : libjson_dir,
-  required : true,
-  static : true
-)
 libjson_dep = declare_dependency(
     include_directories: include_directories('../libjson'),
 )
